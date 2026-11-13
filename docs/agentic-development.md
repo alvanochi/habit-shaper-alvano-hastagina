@@ -68,3 +68,24 @@ Repository skeleton: `.gitignore` (excludes `node_modules`, build output, `.env`
   every new colour was measured again before committing.
 - A throwaway interactive HTML preview was rendered from the same tokens so the developer could
   review the look before any React code existed (kept outside the repo).
+
+### Step 3 - data model (`feat/modul-data-model`)
+
+- [data-model.md](data-model.md): Mermaid ERD, why one `habit_logs` table serves both habit types,
+  date/time-zone policy, and the streak / weekly-stat rules written as example tables. Those tables
+  become the unit test cases in step 4.
+- `packages/shared`: zod schemas (auth, habit, goal) and DTO types, used by API validation and web
+  forms alike. Smoke-tested by running the `.ts` source directly with Node.
+- `apps/api/src/db/schema.ts` + generated `drizzle/0000_init.sql`.
+- Agent decisions:
+  - **No build step for the API.** Node 24 executes TypeScript natively (type stripping), so the API
+    and the shared package run from source. Requires erasable-only syntax and `.ts` import paths,
+    both enforced in `tsconfig`.
+  - **Explicit `BIGINT UNSIGNED AUTO_INCREMENT` ids.** Reading the first generated SQL showed that
+    Drizzle's `serial()` adds a redundant UNIQUE index per table on MySQL; the schema was changed and
+    the migration regenerated.
+  - Accepted risk: `npm audit` reports 4 moderate advisories in the old `esbuild` that `drizzle-kit`
+    pulls in (dev-server CORS issue). It is a dev-only CLI used for `generate`; no esbuild dev
+    server ever runs.
+  - Docker was not running on the dev machine at this step, so applying the migration to a real
+    MySQL is verified in step 5 when the API boots against the database.
