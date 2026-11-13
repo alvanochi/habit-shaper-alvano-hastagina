@@ -6,15 +6,18 @@
   "description": "Habit Shaper REST API (Hono + Drizzle + MySQL).",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
+    "@habit-shaper/shared": "*",
     "drizzle-orm": "^0.45.4",
-    "mysql2": "^3.24.6",
-    "@habit-shaper/shared": "*"
+    "mysql2": "^3.24.6"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
-    "drizzle-kit": "^0.31.11"
+    "drizzle-kit": "^0.31.11",
+    "vitest": "^4.1.12"
   }
 }

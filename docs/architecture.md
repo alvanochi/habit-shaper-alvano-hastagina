@@ -49,7 +49,7 @@ Non-functional targets from the brief:
 ```
 habit-shaper-alvano-hastagina/
   compose.yml              one-command stack
-  packages/shared/         zod schemas + DTO types used by BOTH api and web
+  packages/shared/         zod schemas, DTO types and calendar-date helpers used by BOTH api and web
   apps/api/                Hono REST API, Drizzle ORM, SQL migrations
   apps/web/                React SPA (Vite), served by nginx
   docs/                    architecture, design, data model, API, agentic log
@@ -67,7 +67,7 @@ src/
   config/env.ts      zod-validated environment
   db/                drizzle client, schema, migrator
   middleware/        auth guard, timezone resolver, error handler
-  lib/               pure helpers: dates, streak, weekly stats, password, jwt, http errors
+  lib/               pure helpers: streak, weekly stats, password, jwt, http errors
   modules/<feature>/ <feature>.routes.ts -> <feature>.service.ts -> <feature>.repository.ts
 ```
 
