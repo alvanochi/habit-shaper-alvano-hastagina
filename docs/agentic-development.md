@@ -89,3 +89,27 @@ Repository skeleton: `.gitignore` (excludes `node_modules`, build output, `.env`
     server ever runs.
   - Docker was not running on the dev machine at this step, so applying the migration to a real
     MySQL is verified in step 5 when the API boots against the database.
+
+### Step 4 - utils (`feat/modul-utils`)
+
+- TDD: specs were written from the example tables in `data-model.md` first, then run and seen
+  failing, then implemented: calendar helpers, build streak, clean streak, weekly stats (API) and
+  `cn` + date formatting (web). 41 tests pass.
+- **Refactor during the step:** the web app needs the same `addDays` / `startOfIsoWeek` /
+  `todayIn` as the API, so `dates.ts` and its spec moved to `packages/shared` instead of being
+  duplicated.
+- **Debugging the test runner (honest record).** The first "red" run failed with
+  `Cannot read properties of undefined (reading 'config')`, not with a missing-module error, so it
+  did not actually prove anything. The agent stopped and investigated instead of moving on:
+  1. Only one copy of Vitest was installed, so it was not a duplicate dependency.
+  2. Vitest 4 failed the same way from the agent's shell, whose cwd used a lower-case drive letter
+     (`c:\...`). Running from `C:\...` passed: a known Windows issue where the drive-letter case
+     makes Vitest load itself twice.
+  3. Vitest 5.1.0 (released 11 days earlier) still failed even from `C:\`, so the project pins
+     **Vitest 4.1.x**.
+  4. The red phase was then redone properly (implementation files moved away, specs fail to load
+     the modules; restored, all green).
+  - Not affected: Docker/Linux and terminals opened at `C:\`. Documented in the README
+    troubleshooting section.
+- A corrupted `node_modules` tree after the install/uninstall cycles (`npm` internal
+  `reading 'location'` error) was fixed by reinstalling from the lockfile.
