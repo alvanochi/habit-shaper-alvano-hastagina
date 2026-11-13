@@ -1,0 +1,7 @@
+{
+  "name": "@habit-shaper/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Habit Shaper REST API (Hono + Drizzle + MySQL)."
+}
