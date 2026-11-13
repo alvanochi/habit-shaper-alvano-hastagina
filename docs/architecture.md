@@ -116,19 +116,21 @@ stores/        zustand stores
 
 ## 6. Technology decisions
 
-| Concern          | Choice                                        | Why                                                                                                                        |
-| ---------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| API framework    | Hono 4 on `@hono/node-server`                 | Tiny, fast, first-class TypeScript, built-in JWT/cookie helpers, `app.request()` makes tests easy without a running server |
-| ORM              | Drizzle ORM + mysql2                          | Type-safe, SQL-like, no engine binary, generates plain SQL migration files that are committed and reviewed                 |
-| Migrations       | drizzle-kit generate, `migrate()` on API boot | Satisfies "schema bootstrap on first boot" with zero manual steps; idempotent on restarts                                  |
-| Password hashing | `node:crypto` scrypt                          | Strong KDF from the standard library, no native addon to compile in Alpine                                                 |
-| Auth transport   | JWT in httpOnly, SameSite=Lax cookie          | Not readable by JS (XSS-resistant), stateless, same-origin so no CORS                                                      |
-| Validation       | zod (shared package)                          | Single source of truth for API and forms                                                                                   |
-| Date handling    | `Intl` + small pure helpers                   | Requirements are calendar-day math only; a date library is not needed                                                      |
-| TypeScript       | 6.0.x                                         | TS 7 (native compiler) is out, but `typescript-eslint` supports `<6.1`; we pin 6.0 for a working lint toolchain            |
-| Tests            | Vitest (api + web), Testing Library (web)     | One runner for both apps, fast, ESM-native                                                                                 |
-| Runtime          | Node 24 LTS, MySQL 8.4 LTS                    | Long-term support versions                                                                                                 |
-| Serving web      | nginx:alpine                                  | Small image, SPA fallback, reverse proxy to API                                                                            |
+| Concern          | Choice                                        | Why                                                                                                                                                                       |
+| ---------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API framework    | Hono 4 on `@hono/node-server`                 | Tiny, fast, first-class TypeScript, built-in JWT/cookie helpers, `app.request()` makes tests easy without a running server                                                |
+| ORM              | Drizzle ORM + mysql2                          | Type-safe, SQL-like, no engine binary, generates plain SQL migration files that are committed and reviewed                                                                |
+| Migrations       | drizzle-kit generate, `migrate()` on API boot | Satisfies "schema bootstrap on first boot" with zero manual steps; idempotent on restarts                                                                                 |
+| Password hashing | `node:crypto` scrypt                          | Strong KDF from the standard library, no native addon to compile in Alpine                                                                                                |
+| Auth transport   | JWT in httpOnly, SameSite=Lax cookie          | Not readable by JS (XSS-resistant), stateless, same-origin so no CORS                                                                                                     |
+| Validation       | zod (shared package)                          | Single source of truth for API and forms                                                                                                                                  |
+| Date handling    | `Intl` + small pure helpers                   | Requirements are calendar-day math only; a date library is not needed                                                                                                     |
+| TypeScript       | 6.0.x                                         | TS 7 (native compiler) is out, but `typescript-eslint` supports `<6.1`; we pin 6.0 for a working lint toolchain                                                           |
+| Tests            | Vitest (api + web), Testing Library (web)     | One runner for both apps, fast, ESM-native                                                                                                                                |
+| API build        | None: Node 24 runs `.ts` natively             | Node 24 strips types at runtime, so the API and `packages/shared` ship as source (`erasableSyntaxOnly`, `.ts` import paths). No bundler, no `dist`, `tsc` only typechecks |
+| Primary keys     | `BIGINT UNSIGNED AUTO_INCREMENT`              | Drizzle's `serial()` on MySQL adds a redundant UNIQUE index next to the PK, so ids are declared explicitly                                                                |
+| Runtime          | Node 24 LTS, MySQL 8.4 LTS                    | Long-term support versions                                                                                                                                                |
+| Serving web      | nginx:alpine                                  | Small image, SPA fallback, reverse proxy to API                                                                                                                           |
 
 ## 7. Scalability notes
 
