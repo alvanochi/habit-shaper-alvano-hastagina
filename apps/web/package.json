@@ -3,5 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Habit Shaper web app (React + TanStack + Tailwind)."
+  "description": "Habit Shaper web app (React + TanStack + Tailwind).",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@habit-shaper/shared": "*"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.12"
+  }
 }
