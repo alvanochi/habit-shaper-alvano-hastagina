@@ -113,3 +113,23 @@ Repository skeleton: `.gitignore` (excludes `node_modules`, build output, `.env`
     troubleshooting section.
 - A corrupted `node_modules` tree after the install/uninstall cycles (`npm` internal
   `reading 'location'` error) was fixed by reinstalling from the lockfile.
+
+### Step 5 - API foundation (`feat/modul-api-foundation`)
+
+From this step on the developer asked the agent to run the git flow itself (commit, push, PR, merge
+commit, annotated tag) with the developer's own git identity and GitHub credentials, keeping the
+same history shape as the PRs merged by hand.
+
+- `createApp({ db, env, now })` builds the Hono app without side effects; `index.ts` does the
+  boot sequence: validate env, wait for MySQL (retry), run migrations, serve, graceful shutdown.
+- Cross-cutting pieces: zod-validated env that lists every problem at once, `HttpError` + one error
+  handler (`{ error: { code, message, details } }`, unknown errors masked as 500), `validate()`
+  wrapper giving per-field 422 details, `X-Timezone` middleware that sets `today` per request,
+  secure headers, JSON 404.
+- `GET /api/health` pings the database and answers 503 when it is down.
+- Verified against a real MySQL 8.4 container (Docker): first boot applied `0000_init.sql`,
+  a restart did not re-apply it, the unique `(habit_id, log_date)` key rejected a duplicate,
+  deleting a user cascaded to habits and logs, and `DATE` values came back as plain strings
+  (`dateStrings: true`). This closes the migration check deferred in step 3.
+- 13 new tests (env parsing, health up/down, error mapping, secret masking, 422 details,
+  malformed JSON, time zone resolution). 37 API tests in total.

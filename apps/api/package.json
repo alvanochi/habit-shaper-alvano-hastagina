@@ -5,15 +5,21 @@
   "type": "module",
   "description": "Habit Shaper REST API (Hono + Drizzle + MySQL).",
   "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/index.ts",
+    "start": "node src/index.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "db:generate": "drizzle-kit generate",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@habit-shaper/shared": "*",
+    "@hono/node-server": "^2.1.8",
+    "@hono/zod-validator": "^0.9.1",
     "drizzle-orm": "^0.45.4",
-    "mysql2": "^3.24.6"
+    "hono": "^4.13.18",
+    "mysql2": "^3.24.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
