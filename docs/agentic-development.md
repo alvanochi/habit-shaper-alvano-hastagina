@@ -48,3 +48,23 @@ Repository skeleton: `.gitignore` (excludes `node_modules`, build output, `.env`
     `typescript-eslint` peer range is `<6.1.0`. Pinning keeps lint working.
   - **`minimatch` override.** `npm audit` flagged a moderate ReDoS in the ESLint dependency tree; an
     `overrides` entry to the patched major brings audit to 0 vulnerabilities.
+
+### Step 2 - lo-fi design (`feat/modul-design-lofi`)
+
+- [design/wireframes.md](design/wireframes.md): sitemap, five user flows (sign up, daily check-in,
+  relapse, review, goals) and ASCII wireframes for every screen, modal and empty state.
+- [design/design-system.md](design/design-system.md): neo-brutalism tokens (colour, type, border,
+  shadow, motion), interaction states and the atomic component inventory.
+- The agent verified colour contrast with a small script (WCAG formula) instead of guessing, and
+  corrected its own first claim ("all ≥ 7:1") after danger red measured 6.1:1.
+- UX decisions: habit type is immutable after creation (it changes what a log means); relapse gets
+  a confirm dialog plus Undo in the toast; daily toggles are optimistic.
+- **Design iteration 2 (developer feedback: "make it unique with primary and secondary colour, add
+  animation, keep it lightweight").** The agent replaced the first palette with "Tangerine & Grape":
+  primary `#FF7A3D` for building, secondary `#B69CFF` for breaking, aqua accent for goals, plum-black
+  ink, peach paper with a CSS dot grid. Added a motion catalogue (pop, burst, number tick, cell fill,
+  shake, countdown, staggered rise, progress grow, toast/modal entrances, marquee, sticker wiggle),
+  all CSS keyframes on `transform`/`opacity`, disabled under `prefers-reduced-motion`. Contrast for
+  every new colour was measured again before committing.
+- A throwaway interactive HTML preview was rendered from the same tokens so the developer could
+  review the look before any React code existed (kept outside the repo).
