@@ -1,0 +1,97 @@
+# Habit Shaper: the whole stack with one command.
+#   docker compose up --build        -> http://localhost:8080
+#   docker compose --profile test run --rm api-test   -> API integration tests on a throwaway MySQL
+# Every variable has a default, so no .env is needed to start; see .env.example to override them.
+name: habit-shaper
+
+x-db-credentials: &db-credentials
+  MYSQL_DATABASE: ${MYSQL_DATABASE:-habit_shaper}
+  MYSQL_USER: ${MYSQL_USER:-habit}
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:-habit_password}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      <<: *db-credentials
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # TCP on purpose: during first-boot initialisation MySQL runs a temporary server that only
+      # listens on the socket, so a socket ping would report "healthy" too early.
+      test:
+        ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -u"$$MYSQL_USER" -p"$$MYSQL_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-habit_shaper}
+      DB_USER: ${MYSQL_USER:-habit}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-habit_password}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-before-deploying}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ---- Test profile: only started with `--profile test` ----
+  db-test:
+    profiles: [test]
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: habit_shaper_test
+      MYSQL_USER: habit
+      MYSQL_PASSWORD: habit_password
+      MYSQL_ROOT_PASSWORD: root_password
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uhabit -phabit_password --silent']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  api-test:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: test
+    environment:
+      DB_HOST: db-test
+      DB_PORT: 3306
+      DB_NAME: habit_shaper_test
+      DB_USER: habit
+      DB_PASSWORD: habit_password
+      JWT_SECRET: integration-test-secret-at-least-32-chars
+    depends_on:
+      db-test:
+        condition: service_healthy
+
+volumes:
+  db-data:
