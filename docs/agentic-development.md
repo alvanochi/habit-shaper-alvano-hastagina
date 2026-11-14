@@ -169,3 +169,18 @@ same history shape as the PRs merged by hand.
   Saturday 14 Nov while UTC was still Friday: idempotent `ON DUPLICATE KEY UPDATE` log, relapse
   reset to 0 with longest 5, history clipped to the start week, cascade delete of logs, second
   delete 404.
+
+### Step 8 - goals (`feat/modul-goals`)
+
+- Goal CRUD linked to one of the user's habits. Progress is computed on read from the habit's
+  current streak (`floor` so 2/3 never shows as 67% "almost done", capped at 100%), so it can never
+  drift out of sync with the logs.
+- A goal can only point at the caller's own habit (422 otherwise); relinking re-checks it.
+  Deleting a habit removes its goals through the FK cascade, mirrored in the in-memory fake.
+- [api.md](api.md) documents every endpoint, the error codes and the DTO shapes. The backend is
+  feature-complete for the brief at this point.
+- A test failed on the first run because a test helper read the response body twice
+  (`Body has already been read`); the helper now returns the parsed body. 13 new tests,
+  86 API tests in total.
+- Verified against MySQL 8.4 with curl: progress for build and break goals, cross-user link
+  rejected, relink recalculates progress, cross-user delete 404, habit delete cascades to goals.
