@@ -228,3 +228,34 @@ same history shape as the PRs merged by hand.
     `webkitAnimationEnd` there. The component was right; a test helper now fires both event names.
   - A first check of the CSS bundle reported several arbitrary Tailwind classes as missing; it was
     the grep escaping, confirmed by searching the raw strings. All classes compile.
+
+### Step 11 - design to code (`feat/modul-design-to-code`)
+
+- Pages are presentational (`components/pages/*`: data and callbacks in, JSX out); routes are the
+  containers. For this step the routes feed the pages from a **temporary demo store**
+  (`src/demo/`) so the whole UI could be reviewed in a browser without the API; the integration
+  step swaps it for TanStack Query and deletes it, without touching the pages.
+- New building blocks: `HabitForm`, `GoalForm`, `AuthForm` (TanStack Form), `StatTile`,
+  `HabitHistoryGrid`, `WeeklyStatsTable` (the brief's "missed days per week"), `LoadError`.
+  Routes were regrouped under a pathless `_app` layout that mounts the form modals once.
+- **Form validation stays single-sourced.** TanStack Form requires a schema whose input type is
+  exactly the form values, but the API schemas accept `unknown` (coercion) or optional fields.
+  `lib/form-schemas.ts` adapts only the _input_ side (HTML strings) and delegates every rule and
+  message to the shared schemas; a test pins that the messages are identical.
+- **Bug found by a failing test:** the "Passwords do not match." message did not appear on the
+  first submit. The agent probed TanStack Form and confirmed the error _was_ mapped to the field;
+  the real cause was that a field's render prop does not re-render on form-level state
+  (`submissionAttempts`). Forms now subscribe with `useStore`, which also fixes the same latent
+  bug for every field whose error already existed from typing.
+- **Visual verification with screenshots** (headless Edge driven over the DevTools protocol by a
+  small Node script using the built-in WebSocket):
+  - Edge headless clamps the viewport to 504px, which made the first "mobile" capture look
+    clipped; the agent measured `innerWidth`, then switched to device emulation for a true 375px
+    viewport. Every page measures `scrollWidth == 375` (no horizontal scroll).
+  - Fixed from what the screenshots showed: an achieved goal's bar was green on a green card
+    (and a stacked `bg-*` override lost to stylesheet order, so the fill colour is now chosen,
+    never stacked); the weekly table's bar column is hidden on phones; week labels no longer
+    wrap; the habit modal's accent shadow now follows the build / break switch as in the
+    wireframe.
+  - Screenshots are kept in [screenshots/](screenshots/).
+- 15 new tests (form adapters, forms, pages). 154 tests across the monorepo.
