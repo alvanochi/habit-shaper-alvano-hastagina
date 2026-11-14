@@ -42,6 +42,11 @@ export const habitLogParamsSchema = z.object({
   date: isoDateSchema,
 })
 
+export const HABIT_HISTORY_DEFAULT_WEEKS = 8
+export const habitDetailQuerySchema = z.object({
+  weeks: z.coerce.number().int().min(1).max(52).default(HABIT_HISTORY_DEFAULT_WEEKS),
+})
+
 export interface HabitDto {
   id: number
   name: string

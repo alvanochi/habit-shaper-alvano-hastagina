@@ -153,3 +153,19 @@ same history shape as the PRs merged by hand.
   the _real_ duplicate-key error shape: Drizzle wraps it as `DrizzleQueryError` with the MySQL
   code on `cause`, which the in-memory fake did not model. `isDuplicateKeyError` handles both, and
   a test now pins that behaviour.
+
+### Step 7 - habits (`feat/modul-habits`)
+
+- CRUD for habits plus `PUT/DELETE /habits/:id/logs/:date` (mark done for build habits, record
+  relapse for break habits). Every response that changes a habit returns its fresh summary
+  (streak, `loggedToday`, current week), so the UI can update without a second request.
+- Repository -> service -> routes, as in the `backend-patterns` skill. Every query is scoped by
+  `userId`; another user's habit is a 404 for read, update, log, unlog and delete alike.
+- Extra domain rules found while writing the service, added to `data-model.md`: a start date
+  cannot be in the future, and it cannot be moved after the first logged day (that would orphan
+  logs). `type` is not in the update schema, so it cannot change.
+- 14 new HTTP tests on an in-memory repository with the same contract (73 API tests total).
+- Verified against MySQL 8.4 with curl and `X-Timezone: Asia/Jakarta`, where "today" was already
+  Saturday 14 Nov while UTC was still Friday: idempotent `ON DUPLICATE KEY UPDATE` log, relapse
+  reset to 0 with longest 5, history clipped to the start week, cascade delete of logs, second
+  delete 404.
