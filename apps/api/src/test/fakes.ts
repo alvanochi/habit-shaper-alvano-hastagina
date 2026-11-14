@@ -1,8 +1,9 @@
-import type { ApiErrorBody, UserDto } from '@habit-shaper/shared'
+import type { ApiErrorBody, HabitDetailDto, IsoDate, UserDto } from '@habit-shaper/shared'
 import { loadEnv } from '../config/env.ts'
 import type { Db } from '../db/client.ts'
-import type { UserRow } from '../db/schema.ts'
+import type { HabitRow, UserRow } from '../db/schema.ts'
 import type { UserRepository } from '../modules/auth/auth.repository.ts'
+import type { HabitRepository } from '../modules/habits/habit.repository.ts'
 
 export const testEnv = loadEnv({
   NODE_ENV: 'test',
@@ -46,8 +47,73 @@ export const inMemoryUserRepository = (): UserRepository & { rows: UserRow[] } =
 /** Shape of every JSON body the API returns, loose enough for assertions. */
 export interface ApiJson {
   user?: UserDto
+  habit?: HabitDetailDto
+  habits?: HabitDetailDto[]
   error?: ApiErrorBody['error']
   [key: string]: unknown
 }
 
 export const readJson = async (res: Response): Promise<ApiJson> => (await res.json()) as ApiJson
+
+/** In-memory HabitRepository mirroring the MySQL one: user scoping and the unique (habit, day) log. */
+export const inMemoryHabitRepository = (): HabitRepository => {
+  let rows: HabitRow[] = []
+  let logs: { habitId: number; logDate: IsoDate }[] = []
+  let nextId = 1
+  const findForUser = async (id: number, userId: number) =>
+    rows.find((row) => row.id === id && row.userId === userId) ?? null
+
+  return {
+    findForUser,
+    listByUser: async (userId) => rows.filter((row) => row.userId === userId),
+    create: async (userId, values) => {
+      const now = new Date()
+      const row: HabitRow = { id: nextId++, userId, ...values, createdAt: now, updatedAt: now }
+      rows = [...rows, row]
+      return row
+    },
+    update: async (id, userId, patch) => {
+      rows = rows.map((row) =>
+        row.id === id && row.userId === userId ? { ...row, ...patch } : row,
+      )
+      return findForUser(id, userId)
+    },
+    remove: async (id, userId) => {
+      const before = rows.length
+      rows = rows.filter((row) => !(row.id === id && row.userId === userId))
+      logs = logs.filter((log) => rows.some((row) => row.id === log.habitId)) // FK cascade
+      return rows.length < before
+    },
+    logDatesByHabit: async (habitIds) =>
+      new Map(
+        habitIds.map((id) => [
+          id,
+          logs
+            .filter((log) => log.habitId === id)
+            .map((log) => log.logDate)
+            .sort(),
+        ]),
+      ),
+    addLog: async (habitId, logDate) => {
+      if (!logs.some((log) => log.habitId === habitId && log.logDate === logDate)) {
+        logs = [...logs, { habitId, logDate }]
+      }
+    },
+    removeLog: async (habitId, logDate) => {
+      logs = logs.filter((log) => !(log.habitId === habitId && log.logDate === logDate))
+    },
+  }
+}
+
+/** Registers a user through the real endpoint and returns the session cookie for later requests. */
+export const registerAndGetCookie = async (
+  app: { request: (path: string, init?: RequestInit) => Response | Promise<Response> },
+  email: string,
+): Promise<string> => {
+  const res = await app.request('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'correct-horse' }),
+  })
+  return (res.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
+}
