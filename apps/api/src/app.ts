@@ -3,11 +3,15 @@ import { logger } from 'hono/logger'
 import { secureHeaders } from 'hono/secure-headers'
 import type { Env } from './config/env.ts'
 import { pingDb, type Db } from './db/client.ts'
+import type { AuthVariables } from './middleware/auth.ts'
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts'
 import { timezone, type TimezoneVariables } from './middleware/timezone.ts'
 import { createUserRepository, type UserRepository } from './modules/auth/auth.repository.ts'
 import { authRoutes } from './modules/auth/auth.routes.ts'
 import { createAuthService } from './modules/auth/auth.service.ts'
+import { createHabitRepository, type HabitRepository } from './modules/habits/habit.repository.ts'
+import { habitRoutes } from './modules/habits/habit.routes.ts'
+import { createHabitService } from './modules/habits/habit.service.ts'
 
 export interface AppDeps {
   db: Db
@@ -15,14 +19,17 @@ export interface AppDeps {
   /** Injectable clock so tests can pin "today". */
   now?: () => Date
   /** Repository overrides for HTTP tests that should not need MySQL. */
-  repositories?: { users?: UserRepository }
+  repositories?: { users?: UserRepository; habits?: HabitRepository }
 }
 
 export type AppEnv = { Variables: TimezoneVariables }
+/** Routes behind requireAuth also see the authenticated userId. */
+export type AuthedEnv = { Variables: TimezoneVariables & AuthVariables }
 
 /** Builds the app without starting a server, so tests can call `app.request()` directly. */
 export const createApp = ({ db, env, now, repositories = {} }: AppDeps) => {
   const users = repositories.users ?? createUserRepository(db)
+  const habits = repositories.habits ?? createHabitRepository(db)
 
   const app = new Hono<AppEnv>().basePath('/api')
 
@@ -40,6 +47,7 @@ export const createApp = ({ db, env, now, repositories = {} }: AppDeps) => {
   })
 
   app.route('/auth', authRoutes({ auth: createAuthService(users), env }))
+  app.route('/habits', habitRoutes({ habits: createHabitService(habits), env }))
 
   app.onError(errorHandler)
   app.notFound(notFoundHandler)
