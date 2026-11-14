@@ -259,3 +259,34 @@ same history shape as the PRs merged by hand.
     wireframe.
   - Screenshots are kept in [screenshots/](screenshots/).
 - 15 new tests (form adapters, forms, pages). 154 tests across the monorepo.
+
+### Step 12 - integration (`feat/modul-integration`)
+
+- Routes now feed the same presentational pages from TanStack Query hooks (`hooks/useAuth`,
+  `useHabits`, `useGoals`); the temporary demo store from step 11 is deleted. Pages were not
+  touched, which validated the step-11 split.
+- Auth guard: the pathless `_app` route's `beforeLoad` ensures the `me` query and redirects to
+  `/login?redirect=<path>` on 401; login / register skip the form when a session exists and
+  return to the requested page through `safeRedirect` (rejects `https://…`, `//…`, `/\…`, so the
+  login page cannot be used as an open redirect).
+- Optimistic daily toggle: the card flips instantly (`toggleTodayOptimistically`, unit-tested),
+  the server summary replaces the guess, a failure rolls back with a toast; buttons of habits with
+  a request in flight are disabled. Relapse: confirm dialog, then a toast with Undo.
+- Errors: one global handler. Mutation errors become toasts except 422 / field errors, which go
+  back into the form; any `UNAUTHENTICATED` response after login clears the cache and returns to
+  the login page.
+  - Caught while designing it: a wrong password is also a 401 (`INVALID_CREDENTIALS`). Treating
+    every 401 as "session expired" would have bounced a failed login back to the login page, so
+    only the `UNAUTHENTICATED` code counts.
+  - Query keys are compared by value, not by array reference.
+- **Browser E2E (11 steps, passing)**: headless Edge driven over the DevTools protocol against the
+  real API and MySQL: logged-out redirect, register with a mismatched-password error, create a
+  build habit, optimistic "Mark done" confirmed by the API, a break habit started 5 days ago shows
+  DAY 6, relapse with confirm and Undo, detail table, goal with 1 / 30 progress, logout + guarded
+  route, generic wrong-password message, and the redirect back to the requested page.
+  - Every failure on the way was in the harness, and each was diagnosed before changing anything:
+    a disk-cache read failure in fresh headless profiles (cache disabled), stale Edge processes
+    keeping an old session cookie (PowerShell 5.1 has no `CommandLine` on `Get-Process`; killed
+    via `Win32_Process` and cookies cleared per run), and text matching that ignored CSS
+    `text-transform` and the line breaks `innerText` adds around grid items.
+- 12 new tests (optimistic toggle, safe redirect). 166 tests across the monorepo.
