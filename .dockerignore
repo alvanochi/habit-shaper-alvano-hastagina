@@ -1,0 +1,16 @@
+# Keep the build context small and never ship local state or secrets into an image.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.vscode
+.idea
+.env
+.env.*
+!.env.example
+*.log
+docs
+e2e
+README.md
