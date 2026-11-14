@@ -5,18 +5,25 @@ import type { Env } from './config/env.ts'
 import { pingDb, type Db } from './db/client.ts'
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts'
 import { timezone, type TimezoneVariables } from './middleware/timezone.ts'
+import { createUserRepository, type UserRepository } from './modules/auth/auth.repository.ts'
+import { authRoutes } from './modules/auth/auth.routes.ts'
+import { createAuthService } from './modules/auth/auth.service.ts'
 
 export interface AppDeps {
   db: Db
   env: Env
   /** Injectable clock so tests can pin "today". */
   now?: () => Date
+  /** Repository overrides for HTTP tests that should not need MySQL. */
+  repositories?: { users?: UserRepository }
 }
 
 export type AppEnv = { Variables: TimezoneVariables }
 
 /** Builds the app without starting a server, so tests can call `app.request()` directly. */
-export const createApp = ({ db, env, now }: AppDeps) => {
+export const createApp = ({ db, env, now, repositories = {} }: AppDeps) => {
+  const users = repositories.users ?? createUserRepository(db)
+
   const app = new Hono<AppEnv>().basePath('/api')
 
   if (env.NODE_ENV !== 'test') app.use(logger())
@@ -31,6 +38,8 @@ export const createApp = ({ db, env, now }: AppDeps) => {
       return c.json({ status: 'degraded', database: 'down' }, 503)
     }
   })
+
+  app.route('/auth', authRoutes({ auth: createAuthService(users), env }))
 
   app.onError(errorHandler)
   app.notFound(notFoundHandler)

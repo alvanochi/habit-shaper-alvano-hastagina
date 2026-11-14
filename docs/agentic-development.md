@@ -133,3 +133,23 @@ same history shape as the PRs merged by hand.
   (`dateStrings: true`). This closes the migration check deferred in step 3.
 - 13 new tests (env parsing, health up/down, error mapping, secret masking, 422 details,
   malformed JSON, time zone resolution). 37 API tests in total.
+
+### Step 6 - auth (`feat/modul-auth`)
+
+- Register, login, logout, `me`. Passwords hashed with `node:crypto` scrypt (OWASP minimum
+  parameters, self-describing `scrypt$N$r$p$salt$hash` format, NFKC-normalised input,
+  constant-time compare). Sessions are HS256 JWTs (7 days) in an `httpOnly`, `SameSite=Lax`
+  cookie; `verify` pins the algorithm so `alg` switching is rejected.
+- Security choices from the `security-review` skill: one generic message for unknown email and
+  wrong password, plus a dummy hash check so both paths take the same time (no account
+  enumeration); duplicate e-mail handled both by a pre-check and by the unique key (race-safe);
+  a session for a deleted account counts as logged out. Login rate limiting is a documented
+  `shortcut:` comment.
+- Repositories are injectable through `createApp({ repositories })`, so the HTTP tests run on an
+  in-memory repository with the same contract (including the unique-email error) and need no
+  database. 22 new tests, 59 API tests in total.
+- Verified end to end against MySQL 8.4 with curl: register, me, duplicate 409, wrong password
+  401, logout 204, me 401, login with different casing 200, cookie flags. The agent also checked
+  the _real_ duplicate-key error shape: Drizzle wraps it as `DrizzleQueryError` with the MySQL
+  code on `cause`, which the in-memory fake did not model. `isDuplicateKeyError` handles both, and
+  a test now pins that behaviour.
