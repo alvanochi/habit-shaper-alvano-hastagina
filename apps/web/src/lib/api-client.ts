@@ -115,3 +115,7 @@ export const api = {
     remove: (id: number) => request<void>('DELETE', `/goals/${id}`),
   },
 }
+
+/** Readable message for any thrown value, for load errors and toasts. */
+export const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : 'Something went wrong. Please try again.'
