@@ -205,3 +205,26 @@ same history shape as the PRs merged by hand.
   once; the mock now builds a fresh response per call. 23 web tests.
 - Verified live: MySQL + API + Vite dev server; `/api` proxied with the session cookie, SPA served,
   design tokens compiled into utilities.
+
+### Step 10 - UI kit (`feat/modul-ui-kit`)
+
+- Atomic design, all styled with the design-system tokens and no UI or icon library:
+  - atoms: `Button` (6 variants, loading state), `Input` / `Textarea` / `Select`, `Label`,
+    `Sticker` (tilted text badge that wiggles), `Card` (tones, `lift` on hover), `Skeleton`;
+  - molecules: `FormField` (render prop wiring id / `aria-invalid` / `aria-describedby`),
+    `StreakCounter` (rolling number, state adjusted during render instead of an effect),
+    `WeekStrip` (+ pure `dayStatus`), `ProgressBar`, `SegmentedControl` (springy thumb), `Toast`,
+    `EmptyState`, `Marquee`;
+  - organisms: `Modal` (portal, Escape / backdrop close, focus in and back, scroll lock),
+    `ConfirmDialog` and `ToastViewport` bound to the Zustand stores, `Navbar`, `HabitCard`
+    (build and break variants, burst on completion, "today is not missed yet"), `GoalCard`;
+  - templates: `AuthLayout`, `AppLayout`. `burst()` is a 30-line DOM helper, not a dependency.
+- Route skeletons for `/goals` and `/habits/$habitId` were added so typed `<Link>`s compile.
+- Test stack: jsdom 30 (31.0.1 was one day old, so the previous minor was chosen) and Testing
+  Library. 23 new component tests, 46 web tests in total.
+- Debugging notes:
+  - A `StreakCounter` test failed because the outgoing number never cleared. Before touching the
+    component the agent probed jsdom: it has no `AnimationEvent`, so React listens for
+    `webkitAnimationEnd` there. The component was right; a test helper now fires both event names.
+  - A first check of the CSS bundle reported several arbitrary Tailwind classes as missing; it was
+    the grep escaping, confirmed by searching the raw strings. All classes compile.
