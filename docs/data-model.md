@@ -78,8 +78,10 @@ double-click cannot create two rows) and is the index used for every date-range 
 
 ## 4. Domain rules
 
-### 4.1 Logging
+### 4.1 Start date and logging
 
+- A habit's `start_date` cannot be in the future, and cannot be moved after its first logged day
+  (that would leave logs outside the habit's life). Both return `422`.
 - A log date must be `>= start_date` and `<= today`. Future and pre-start dates return `422`.
 - Logging the same day twice is a no-op (`PUT` is idempotent); `DELETE` removes the day (undo).
 
