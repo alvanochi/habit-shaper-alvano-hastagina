@@ -9,86 +9,152 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as GoalsRouteImport } from './routes/goals'
-import { Route as HabitsHabitIdRouteImport } from './routes/habits.$habitId'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppGoalsRouteImport } from './routes/_app/goals'
+import { Route as AppHabitsHabitIdRouteImport } from './routes/_app/habits.$habitId'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const GoalsRoute = GoalsRouteImport.update({
+const AppGoalsRoute = AppGoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const HabitsHabitIdRoute = HabitsHabitIdRouteImport.update({
+const AppHabitsHabitIdRoute = AppHabitsHabitIdRouteImport.update({
   id: '/habits/$habitId',
   path: '/habits/$habitId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/goals': typeof GoalsRoute
-  '/habits/$habitId': typeof HabitsHabitIdRoute
+  '/': typeof AppIndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/goals': typeof AppGoalsRoute
+  '/habits/$habitId': typeof AppHabitsHabitIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/goals': typeof GoalsRoute
-  '/habits/$habitId': typeof HabitsHabitIdRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/goals': typeof AppGoalsRoute
+  '/': typeof AppIndexRoute
+  '/habits/$habitId': typeof AppHabitsHabitIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/goals': typeof GoalsRoute
-  '/habits/$habitId': typeof HabitsHabitIdRoute
+  '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/_app/goals': typeof AppGoalsRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/habits/$habitId': typeof AppHabitsHabitIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/goals' | '/habits/$habitId'
+  fullPaths: '/' | '/login' | '/register' | '/goals' | '/habits/$habitId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/goals' | '/habits/$habitId'
-  id: '__root__' | '/' | '/goals' | '/habits/$habitId'
+  to: '/login' | '/register' | '/goals' | '/' | '/habits/$habitId'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/register'
+    | '/_app/goals'
+    | '/_app/'
+    | '/_app/habits/$habitId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  GoalsRoute: typeof GoalsRoute
-  HabitsHabitIdRoute: typeof HabitsHabitIdRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/goals': {
-      id: '/goals'
+    '/_app/goals': {
+      id: '/_app/goals'
       path: '/goals'
       fullPath: '/goals'
-      preLoaderRoute: typeof GoalsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppGoalsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/habits/$habitId': {
-      id: '/habits/$habitId'
+    '/_app/habits/$habitId': {
+      id: '/_app/habits/$habitId'
       path: '/habits/$habitId'
       fullPath: '/habits/$habitId'
-      preLoaderRoute: typeof HabitsHabitIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppHabitsHabitIdRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppGoalsRoute: typeof AppGoalsRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppHabitsHabitIdRoute: typeof AppHabitsHabitIdRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppGoalsRoute: AppGoalsRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppHabitsHabitIdRoute: AppHabitsHabitIdRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  GoalsRoute: GoalsRoute,
-  HabitsHabitIdRoute: HabitsHabitIdRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
