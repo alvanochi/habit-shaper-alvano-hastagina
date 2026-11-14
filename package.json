@@ -1,6 +1,6 @@
 {
   "name": "habit-shaper",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Build positive habits and break negative ones through daily tracking and streaks.",
