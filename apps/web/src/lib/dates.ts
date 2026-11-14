@@ -32,6 +32,15 @@ export const formatLongDate = (date: IsoDate): string => {
 /** "13 Nov 2026" */
 export const formatShortDate = (date: IsoDate): string => shortFormat.format(asUtcDate(date))
 
+const dayMonthFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+})
+
+/** "9 Nov" */
+export const formatDayMonth = (date: IsoDate): string => dayMonthFormat.format(asUtcDate(date))
+
 /** 0.666 -> "67%" */
 export const formatPercent = (rate: number): string => `${Math.round(rate * 100)}%`
 

@@ -28,7 +28,11 @@ export function GoalCard({
         )}
       </div>
       <p className={achieved ? '' : 'text-sm text-muted'}>Linked to {goal.habit.name}</p>
-      <ProgressBar percent={percent} label={`${goal.title} progress`} />
+      <ProgressBar
+        percent={percent}
+        label={`${goal.title} progress`}
+        {...(achieved ? { fillClass: 'bg-ink' } : {})}
+      />
       <p className="font-mono text-sm">
         {Math.min(currentDays, targetDays)} / {targetDays} {unit}
       </p>

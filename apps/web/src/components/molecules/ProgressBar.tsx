@@ -4,10 +4,13 @@ import { cn } from '../../lib/cn.ts'
 export function ProgressBar({
   percent,
   label,
+  fillClass,
   className,
 }: {
   percent: number
   label: string
+  /** Overrides the fill colour, e.g. on a card whose background is already the success colour. */
+  fillClass?: string
   className?: string
 }) {
   const value = Math.max(0, Math.min(100, Math.round(percent)))
@@ -23,8 +26,9 @@ export function ProgressBar({
       <span
         className={cn(
           'block h-full origin-left animate-bar',
-          value === 100 ? 'bg-success' : 'border-r-2 border-ink bg-accent',
-          value === 0 && 'border-r-0',
+          // Tailwind resolves conflicts by stylesheet order, not class order: never stack two bg-*.
+          fillClass ?? (value === 100 ? 'bg-success' : 'bg-accent'),
+          value > 0 && value < 100 && 'border-r-2 border-ink',
         )}
         style={{ width: `${value}%` }}
       />
