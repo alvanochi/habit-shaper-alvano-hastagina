@@ -319,3 +319,26 @@ The test pyramid now has four layers, each covering what the one below cannot:
   first run passed all 11 steps but then crashed with `EPERM` deleting the profile, because the
   browser had not exited yet on Windows; it now closes the browser via `Browser.close`, waits for
   the process, and cleans up best-effort so cleanup can never fail a passing run.
+
+### Step 14 - containerization (`feat/modul-containerization`)
+
+- `compose.yml` at the root starts MySQL 8.4, the API and the web app with one command; every
+  variable has a default, so no `.env` is required (`.env.example` documents the overrides).
+  Start order is enforced by health checks: db healthy -> API healthy (it waits for MySQL and
+  applies migrations) -> web. Only port 8080 is published; the API and database stay on the
+  internal network.
+- The MySQL health check pings over TCP on purpose: during first-boot initialisation MySQL runs
+  a temporary socket-only server, so a socket ping reports "healthy" too early.
+- API image: multi-stage, production dependencies only, non-root, runs the TypeScript sources
+  directly with Node 24 (no build step). Web image: Vite build served by `nginx:1.30-alpine`,
+  which also proxies `/api` (same origin, so the httpOnly cookie needs no CORS), serves the SPA
+  for deep links, caches hashed assets for a year and sets security headers including a CSP.
+- `docker compose --profile test run --rm api-test` runs the integration suite against a
+  throwaway MySQL on tmpfs.
+- Verified from a clean state (volumes removed): stack ready in 24 s, migrations applied on first
+  boot, browser E2E 11/11 against http://localhost:8080 (which also proves the CSP does not break
+  the app; no CSP violations in the console), integration tests 9/9 in Docker, data persisted
+  across `docker compose restart`, then a fresh clone of the branch built and ran on its own.
+- Issues found while doing it: the first web image build failed because the workspace
+  `tsconfig.json` extends the root `tsconfig.base.json`, which was not copied into the build
+  context; and the asset location sent `Cache-Control` twice (`expires` plus `add_header`).
