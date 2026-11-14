@@ -1,8 +1,9 @@
-import type { ApiErrorBody, HabitDetailDto, IsoDate, UserDto } from '@habit-shaper/shared'
+import type { ApiErrorBody, GoalDto, HabitDetailDto, IsoDate, UserDto } from '@habit-shaper/shared'
 import { loadEnv } from '../config/env.ts'
 import type { Db } from '../db/client.ts'
-import type { HabitRow, UserRow } from '../db/schema.ts'
+import type { GoalRow, HabitRow, UserRow } from '../db/schema.ts'
 import type { UserRepository } from '../modules/auth/auth.repository.ts'
+import type { GoalRepository, GoalWithHabit } from '../modules/goals/goal.repository.ts'
 import type { HabitRepository } from '../modules/habits/habit.repository.ts'
 
 export const testEnv = loadEnv({
@@ -49,6 +50,8 @@ export interface ApiJson {
   user?: UserDto
   habit?: HabitDetailDto
   habits?: HabitDetailDto[]
+  goal?: GoalDto
+  goals?: GoalDto[]
   error?: ApiErrorBody['error']
   [key: string]: unknown
 }
@@ -116,4 +119,49 @@ export const registerAndGetCookie = async (
     body: JSON.stringify({ email, password: 'correct-horse' }),
   })
   return (res.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
+}
+
+/**
+ * In-memory GoalRepository. Goals whose habit is gone are hidden, like the FK cascade in MySQL.
+ * Habit ownership is checked by the service before writes, as with the real repository.
+ */
+export const inMemoryGoalRepository = (habits: HabitRepository): GoalRepository => {
+  let rows: GoalRow[] = []
+  let nextId = 1
+
+  const withHabit = async (goal: GoalRow): Promise<GoalWithHabit | null> => {
+    const habit = await habits.findForUser(goal.habitId, goal.userId)
+    return habit ? { goal, habit } : null
+  }
+  const findForUser = async (id: number, userId: number) => {
+    const goal = rows.find((row) => row.id === id && row.userId === userId)
+    return goal ? withHabit(goal) : null
+  }
+
+  return {
+    findForUser,
+    listByUser: async (userId) => {
+      const joined = await Promise.all(rows.filter((row) => row.userId === userId).map(withHabit))
+      return joined.filter((row): row is GoalWithHabit => row !== null)
+    },
+    create: async (userId, values) => {
+      const now = new Date()
+      const row: GoalRow = { id: nextId++, userId, ...values, createdAt: now, updatedAt: now }
+      rows = [...rows, row]
+      const created = await withHabit(row)
+      if (!created) throw new Error('habit missing')
+      return created
+    },
+    update: async (id, userId, patch) => {
+      rows = rows.map((row) =>
+        row.id === id && row.userId === userId ? { ...row, ...patch } : row,
+      )
+      return findForUser(id, userId)
+    },
+    remove: async (id, userId) => {
+      const before = rows.length
+      rows = rows.filter((row) => !(row.id === id && row.userId === userId))
+      return rows.length < before
+    },
+  }
 }
