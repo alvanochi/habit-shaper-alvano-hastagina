@@ -290,3 +290,32 @@ same history shape as the PRs merged by hand.
     via `Win32_Process` and cookies cleared per run), and text matching that ignored CSS
     `text-transform` and the line breaks `innerText` adds around grid items.
 - 12 new tests (optimistic toggle, safe redirect). 166 tests across the monorepo.
+
+### Step 13 - testing (`feat/modul-testing`)
+
+The test pyramid now has four layers, each covering what the one below cannot:
+
+| Layer            | Where                                                         | Runs against                              | Count       |
+| ---------------- | ------------------------------------------------------------- | ----------------------------------------- | ----------- |
+| Unit             | `packages/shared`, `apps/api/src/lib`, `apps/web/src/lib`     | pure functions                            | part of 191 |
+| HTTP / component | `apps/api/src/**/*.routes.test.ts`, `apps/web/src/components` | in-memory repositories, jsdom             | part of 191 |
+| Integration      | `apps/api/test/` (`npm run test:integration`)                 | the real API + MySQL 8.4                  | 9           |
+| Browser E2E      | `e2e/browser-flow.mjs` (`npm run test:e2e`)                   | a running stack in headless Chrome / Edge | 11 steps    |
+
+- **Integration tests** cover what fakes cannot prove: three simultaneous sign-ups with one
+  email (exactly one 201), five concurrent logs of the same day (one row), cascades, DATE values,
+  the goal join, cross-user isolation on every route, and "today" for users at UTC+14 and UTC-11.
+  The suite refuses to run unless the database name ends in `_test` (verified), because it
+  truncates every table.
+- **Coverage**, measured first and then enforced with a floor just below the measured numbers:
+  shared 100% lines, API 99% lines / 88% branches, web 90% lines / 88% branches. Raising the
+  web number meant testing what actually carried risk, not chasing lines: the optimistic toggle
+  and its rollback, the global error rules (expired session vs wrong password, 422 kept in forms),
+  cache clearing on login/logout, and the detail page. Excluded from unit coverage, on purpose
+  and documented in the configs: SQL repositories and boot code (integration suite) and route
+  containers (E2E).
+- **Browser E2E moved into the repo**: it now launches the browser itself with a throwaway
+  profile (port 0 + `DevToolsActivePort`), so it is one command on Windows, macOS or Linux. A
+  first run passed all 11 steps but then crashed with `EPERM` deleting the profile, because the
+  browser had not exited yet on Windows; it now closes the browser via `Browser.close`, waits for
+  the process, and cleans up best-effort so cleanup can never fail a passing run.
