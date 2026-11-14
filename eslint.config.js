@@ -22,6 +22,11 @@ export default tseslint.config(
     },
   },
   {
+    // A command-line script: printing results is its job.
+    files: ['e2e/**/*.mjs'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     ...reactHooks.configs.flat['recommended-latest'],
   },
