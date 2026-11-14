@@ -1,7 +1,9 @@
 # Agentic Development Log
 
 This project was built with **Claude Code** (Opus) acting as a pair programmer, with the developer
-driving decisions, reviewing every step, and making every commit by hand.
+driving decisions and reviewing every step. The developer committed steps 0 to 4 by hand; from
+step 5 the agent ran the git flow itself under the developer's account (see
+[git-history.md](git-history.md)).
 
 ## Workflow
 
@@ -19,8 +21,14 @@ driving decisions, reviewing every step, and making every commit by hand.
    | `verification-loop` | Typecheck + lint + tests reported at the end of each step                                  |
 2. **Plan mode.** The agent read the brief (PDF), asked clarifying questions, and wrote
    [plan.md](plan.md) before touching code.
-3. **Stepper execution.** Each step is implemented, verified, then handed to the developer with the
-   branch name, the exact `git add` paths per commit, and commit messages. The agent never runs git.
+3. **Stepper execution.** Each step is implemented on its own `feat/modul-*` branch, verified, and
+   merged before the next one starts. Steps 0 to 4 were handed to the developer as a branch name,
+   the exact `git add` paths per commit and the commit messages; from step 5 the agent committed,
+   opened the pull request, merged it and tagged the release itself.
+4. **Verification before every hand-off.** Typecheck, lint and tests on every step; from step 5 on,
+   each step was also exercised against a real MySQL (curl, then a browser) before it was merged.
+   Bugs found this way are recorded in the step log below, including the ones in the agent's own
+   test harness.
 
 ## Clarifying questions asked in plan mode
 
@@ -342,3 +350,33 @@ The test pyramid now has four layers, each covering what the one below cannot:
 - Issues found while doing it: the first web image build failed because the workspace
   `tsconfig.json` extends the root `tsconfig.base.json`, which was not copied into the build
   context; and the asset location sent `Cache-Control` twice (`expires` plus `add_header`).
+
+### Step 15 - docs and release (`feat/modul-docs-release`)
+
+- [README](../README.md) rewritten for a reviewer on a clean machine: one command to run, the
+  URL, what first boot does, every environment variable with its default, the three test layers
+  with their commands, local development, project structure, screenshots and troubleshooting.
+  Each command and log line quoted in it was checked against the code.
+- Found while writing it: the API's dev mode reads `DB_*` variables from the root `.env`, but
+  `.env.example` only listed the `MYSQL_*` names compose uses. A commented `DB_*` block now
+  documents the local-development case.
+- [git-history.md](git-history.md) records the branch, pull request and tag conventions, who ran
+  git at which step, and where the commits differ from the plan written before any code.
+- Final verification pass and version bump to 1.0.0, then release `v1.0.0`.
+
+## Outcome
+
+| Brief requirement                                 | Where                                                                      |
+| ------------------------------------------------- | -------------------------------------------------------------------------- |
+| Build habits: daily check, streak, weekly misses  | `apps/api/src/lib/streak.ts`, `weekly-stats.ts`; dashboard and detail page |
+| Break habits: clean streak, reset on relapse      | same modules; relapse with confirm and Undo                                |
+| Goal CRUD linked to a build or break habit        | `apps/api/src/modules/goals`, goals page                                   |
+| Email and password authentication                 | `apps/api/src/modules/auth`, httpOnly session cookie                       |
+| React, Node.js + TypeScript, MySQL                | `apps/web`, `apps/api`, MySQL 8.4                                          |
+| One `docker compose up`, migrations on first boot | `compose.yml`, `apps/api/src/index.ts`                                     |
+| `.env.example`, README with exact commands        | repository root                                                            |
+| Tests                                             | 191 unit/component, 9 integration, 11-step browser E2E                     |
+
+What the agent deliberately left out, following the `ponytail` skill and the brief: email
+verification, password reset, login rate limiting (marked with a `shortcut:` comment), dark mode
+and i18n.
