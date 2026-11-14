@@ -4,9 +4,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createQueryClient } from './lib/query-client.ts'
 import { routeTree } from './routeTree.gen.ts'
+import { toast } from './stores/toast.store.ts'
 import './styles/index.css'
 
-const queryClient = createQueryClient()
+const queryClient = createQueryClient({
+  onSessionExpired: () => {
+    // Several queries can fail together; react once.
+    if (router.state.location.pathname === '/login') return
+    queryClient.clear()
+    toast.info('Your session ended. Please log in again.')
+    void router.navigate({ to: '/login', search: { redirect: router.state.location.href } })
+  },
+})
 
 const router = createRouter({
   routeTree,
