@@ -184,3 +184,24 @@ same history shape as the PRs merged by hand.
   86 API tests in total.
 - Verified against MySQL 8.4 with curl: progress for build and break goals, cross-user link
   rejected, relink recalculates progress, cross-user delete 404, habit delete cascades to goals.
+
+### Step 9 - web foundation (`feat/modul-web-foundation`)
+
+- Before installing, the agent checked every package's peer ranges against Vite 8 and React 19
+  (lesson from the Vitest 5 issue in step 4); all were compatible.
+- Vite 8 + React 19 + TypeScript, TanStack Router with file-based routes (`routeTree.gen.ts` is
+  generated and committed so `tsc` works before a build), TanStack Query with central query keys
+  and "do not retry 4xx" defaults.
+- Tailwind v4 `@theme` holds the whole "Tangerine & Grape" token set from the design system:
+  colours, fonts, brutal and double-offset shadows, and the motion catalogue as `animate-*`
+  utilities, plus `press`, `lift` and `stagger` utilities and a global reduced-motion switch.
+- `api-client.ts` is the only place that talks to the server: same-origin fetch (cookie sent
+  automatically), `X-Timezone` on every call, `ApiError` with per-field details, typed endpoint
+  functions matching `docs/api.md`.
+- Zustand is used only for client state that is truly global: the toast queue and the modal /
+  confirm dialog (`await confirm({...})`). Server data lives in TanStack Query only.
+- ESLint gains `react-hooks` rules for the web app.
+- A test failed once because the fetch mock reused one `Response` whose body can only be read
+  once; the mock now builds a fresh response per call. 23 web tests.
+- Verified live: MySQL + API + Vite dev server; `/api` proxied with the session cookie, SPA served,
+  design tokens compiled into utilities.
