@@ -17,7 +17,10 @@
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "test:integration": "npm run test:integration -w @habit-shaper/api",
+    "test:e2e": "node e2e/browser-flow.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
