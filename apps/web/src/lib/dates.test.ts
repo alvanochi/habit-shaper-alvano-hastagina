@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   browserTimeZone,
+  formatDayMonth,
   formatLongDate,
   formatPercent,
   formatShortDate,
@@ -59,5 +60,11 @@ describe('weekDays', () => {
         .map((day) => day.date)
         .at(-1),
     ).toBe('2026-12-06')
+  })
+})
+
+describe('formatDayMonth', () => {
+  it('formats a compact week label', () => {
+    expect(formatDayMonth('2026-11-09')).toBe('9 Nov')
   })
 })
